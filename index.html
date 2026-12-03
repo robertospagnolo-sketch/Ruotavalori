@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#263b68">
+<title>La ruota dei valori musicali</title>
+<style>
+:root{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#20283a;background:#f3f5fa}
+*{box-sizing:border-box}
+body{margin:0;padding:16px}
+main{max-width:900px;margin:auto;display:grid;gap:14px}
+header{background:#263b68;color:white;border-radius:16px;padding:17px 20px}
+h1{font-size:clamp(21px,4vw,30px);margin:0 0 5px}
+header p{margin:0;opacity:.9;font-size:14px}
+.panel{background:white;border:1px solid #dce1ec;border-radius:14px;padding:14px;box-shadow:0 2px 8px #1c2a4410}
+h2{font-size:16px;margin:0 0 11px}
+.controls{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;cursor:pointer}
+.choice,.action{border:1px solid #cbd3e2;border-radius:9px;padding:9px 14px;background:white;font-weight:650}
+.choice.active,.primary{background:#3156a4;color:white;border-color:#3156a4}
+.wheel-wrap{display:flex;justify-content:center;align-items:center}
+svg{width:min(100%,520px);height:auto;touch-action:manipulation}
+.tile-groups{display:grid;gap:13px}
+.group-title{font-size:12px;letter-spacing:.04em;font-weight:750;color:#69748a;margin-bottom:7px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:8px}
+.tile{border:1px solid #d8deea;border-radius:10px;padding:8px 5px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:91px;user-select:none;touch-action:pan-y}
+.tile.selected{outline:3px solid #5478c4;background:#edf2ff}
+.glyph{font-family:"Noto Music","Bravura","Segoe UI Symbol",serif;font-size:31px;line-height:1.2}
+.tile-name{font-size:11px;text-align:center;font-weight:650}
+.tile-value{font-size:11px;color:#69748a}
+.progress-line{height:10px;background:#e6eaf2;border-radius:99px;overflow:hidden}
+#progress{height:100%;width:0;background:#3156a4;transition:width .2s}
+.status{font-size:14px;margin:9px 0;color:#3e4960;min-height:21px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions button{flex:1}
+.hint{font-size:12px;color:#69748a;line-height:1.5;margin:10px 0 0}
+footer{text-align:center;color:#788196;font-size:12px;padding:3px}
+@media(min-width:700px){.tile-groups{grid-template-columns:1fr 1fr}.group-block:last-child{border-left:1px solid #e1e5ed;padding-left:13px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>La ruota dei valori musicali</h1>
+<p>Componi la circonferenza usando figure e pause musicali.</p>
+</header>
+<section class="panel">
+<h2>1. Scegli la suddivisione</h2>
+<div class="controls" role="group" aria-label="Suddivisione della circonferenza">
+<button class="choice active" data-div="4">4 spicchi</button>
+<button class="choice" data-div="8">8 spicchi</button>
+<button class="choice" data-div="16">16 spicchi</button>
+</div>
+</section>
+<section class="panel">
+<h2>2. La tua circonferenza</h2>
+<div class="wheel-wrap">
+<svg id="wheel" viewBox="0 0 360 360" role="img" aria-label="Circonferenza suddivisa in sedici unità musicali">
+<circle cx="180" cy="180" r="151" fill="none" stroke="#dce1ec" stroke-width="1"/>
+<g id="guides"></g><g id="pieces"></g>
+<circle cx="180" cy="180" r="3" fill="#65718a"/>
+</svg>
+</div>
+<p class="hint">Su computer: trascina una tessera sulla ruota. In alternativa, clicca una tessera e poi clicca il punto desiderato. Su tablet: tocca una tessera e poi il punto della ruota. Tocca una tessera già inserita per rimuoverla.</p>
+</section>
+<section class="panel">
+<h2>3. Scegli le tessere</h2>
+<div class="tile-groups">
+<div class="group-block"><div class="group-title">FIGURE MUSICALI</div><div class="tiles" id="notes"></div></div>
+<div class="group-block"><div class="group-title">PAUSE MUSICALI</div><div class="tiles" id="rests"></div></div>
+</div>
+</section>
+<section class="panel">
+<h2>Completamento</h2>
+<div style="display:flex;justify-content:space-between;font-size:14px;font-weight:700;margin-bottom:8px"><span>Spazio occupato</span><span id="counter">0 / 16</span></div>
+<div class="progress-line"><div id="progress"></div></div>
+<div id="status" class="status" aria-live="polite">La circonferenza è vuota. Inserisci la prima tessera!</div>
+<div class="actions">
+<button class="action primary" id="check">Verifica</button>
+<button class="action" id="undo">Annulla ultima</button>
+<button class="action" id="reset">Azzera</button>
+</div>
+</section>
+<footer>Attività individuale: ogni dispositivo mantiene la propria composizione.</footer>
+</main>
+<script>
+(()=>{
+const notes=[
+{id:'whole',name:'Semibreve',symbol:'𝅝',units:16,color:'#6479bd'},
+{id:'half',name:'Minima',symbol:'𝅗𝅥',units:8,color:'#299b91'},
+{id:'quarter',name:'Semiminima',symbol:'𝅘𝅥',units:4,color:'#d18b3b'},
+{id:'eighth',name:'Croma',symbol:'𝅘𝅥𝅮',units:2,color:'#bd6a9c'},
+{id:'sixteenth',name:'Semicroma',symbol:'𝅘𝅥𝅯',units:1,color:'#788d50'},
+{id:'dhalf',name:'Minima puntata',symbol:'𝅗𝅥.',units:12,color:'#8b70b7'},
+{id:'dquarter',name:'Semiminima puntata',symbol:'𝅘𝅥.',units:6,color:'#c16d58'}
+];
+const rests=[
+{id:'rwhole',name:'Pausa di semibreve',symbol:'𝄻',units:16,color:'#6479bd'},
+{id:'rhalf',name:'Pausa di minima',symbol:'𝄼',units:8,color:'#299b91'},
+{id:'rquarter',name:'Pausa di semiminima',symbol:'𝄽',units:4,color:'#d18b3b'},
+{id:'reighth',name:'Pausa di croma',symbol:'𝄾',units:2,color:'#bd6a9c'},
+{id:'rsixteenth',name:'Pausa di semicroma',symbol:'𝄿',units:1,color:'#788d50'}
+];
+const types=[...notes,...rests],NS='http://www.w3.org/2000/svg';
+let divisions=4,pieces=[],selected=null,nextId=0;
+const $=id=>document.getElementById(id),wheel=$('wheel'),guides=$('guides'),layer=$('pieces');
+function svg(tag,attrs,parent){const el=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));parent.appendChild(el);return el}
+function point(r,a){const t=(a-90)*Math.PI/180;return[180+r*Math.cos(t),180+r*Math.sin(t)]}
+function pathFor(start,units){const a=start*22.5,b=(start+units)*22.5,p1=point(151,a),p2=point(151,b);return `M 180 180 L ${p1[0]} ${p1[1]} A 151 151 0 ${units>8?1:0} 1 ${p2[0]} ${p2[1]} Z`}
+function occupied(start,units){for(let i=0;i<units;i++){const n=(start+i)%16;for(const p of pieces){const t=types.find(x=>x.id===p.type);for(let j=0;j<t.units;j++)if((p.start+j)%16===n)return true}}return false}
+function update(){const filled=pieces.reduce((s,p)=>s+types.find(t=>t.id===p.type).units,0);$('counter').textContent=filled+' / 16';$('progress').style.width=Math.min(100,filled/16*100)+'%';$('status').textContent=filled===16?'Circonferenza completata! Ottimo lavoro!':`Hai riempito ${filled/16*100}% della circonferenza. Restano ${(16-filled)}/16.`}
+function render(){
+guides.replaceChildren();layer.replaceChildren();
+for(let i=0;i<divisions;i++){const p=point(151,i*360/divisions);svg('line',{x1:180,y1:180,x2:p[0],y2:p[1],stroke:'#39445a','stroke-width':1.4,opacity:.75},guides)}
+pieces.forEach(piece=>{const t=types.find(x=>x.id===piece.type),g=svg('g',{class:'placed',tabindex:0,role:'button','aria-label':t.name+', rimuovi'},layer);svg('path',{d:pathFor(piece.start,t.units),fill:t.color,stroke:'#fff','stroke-width':2,opacity:.96},g);const mid=(piece.start+t.units/2)*22.5,pos=point(t.units===16?65:Math.max(43,100-t.units*2),mid);const tx=svg('text',{x:pos[0],y:pos[1]+9,'text-anchor':'middle','font-size':t.units===1?22:t.units===2?27:34,fill:'#fff','font-family':'serif','font-weight':'bold','pointer-events':'none'},g);tx.textContent=t.symbol;const remove=()=>{pieces=pieces.filter(p=>p.id!==piece.id);render()};g.addEventListener('click',e=>{e.stopPropagation();remove()});g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();remove()}})});
+update();
+}
+function place(id,start){const t=types.find(x=>x.id===id);if(!t)return;start=(start+16)%16;if(occupied(start,t.units)){$('status').textContent='Quello spazio è già occupato. Scegli un altro punto.';return false}pieces.push({id:++nextId,type:id,start});selected=null;document.querySelectorAll('.tile').forEach(x=>x.classList.remove('selected'));render();return true}
+function drawPalette(container,group){group.forEach(t=>{const b=document.createElement('button');b.className='tile';b.draggable=true;b.innerHTML=`<span class="glyph">${t.symbol}</span><span class="tile-name">${t.name}</span><span class="tile-value">${t.units}/16</span>`;b.addEventListener('click',()=>{selected=t.id;document.querySelectorAll('.tile').forEach(x=>x.classList.toggle('selected',x===b));$('status').textContent='Selezionata: '+t.name+'. Ora tocca il punto desiderato sulla circonferenza.'});b.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',t.id);selected=t.id});container.appendChild(b)})}
+function indexAt(e){const r=wheel.getBoundingClientRect(),x=(e.clientX-r.left)*360/r.width,y=(e.clientY-r.top)*360/r.height;const angle=(Math.atan2(y-180,x-180)*180/Math.PI+90+360)%360;return Math.floor(angle/22.5)%16}
+// Supporto drag-and-drop più robusto: ogni parte della ruota accetta il rilascio.
+function allowDrop(e){e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect='copy'}
+function handleDrop(e){
+ e.preventDefault();
+ const id=(e.dataTransfer&&e.dataTransfer.getData('text/plain'))||selected;
+ if(!id)return;
+ place(id,indexAt(e));
+}
+wheel.addEventListener('click',e=>{if(selected!==null)place(selected,indexAt(e))});
+[wheel,guides,layer].forEach(target=>{
+ target.addEventListener('dragenter',allowDrop);
+ target.addEventListener('dragover',allowDrop);
+ target.addEventListener('drop',handleDrop);
+});
+document.querySelectorAll('[data-div]').forEach(b=>b.addEventListener('click',()=>{divisions=Number(b.dataset.div);document.querySelectorAll('[data-div]').forEach(x=>x.classList.toggle('active',x===b));render()}));
+$('check').addEventListener('click',()=>{const n=pieces.reduce((s,p)=>s+types.find(t=>t.id===p.type).units,0);$('status').textContent=n===16?'Bravissimo! Hai completato esattamente la circonferenza!':n<16?`Non è ancora completa: mancano ${16-n}/16.`:`Hai superato il valore della circonferenza.`});
+$('undo').addEventListener('click',()=>{pieces.pop();render()});
+$('reset').addEventListener('click',()=>{pieces=[];selected=null;document.querySelectorAll('.tile').forEach(x=>x.classList.remove('selected'));render()});
+drawPalette($('notes'),notes);drawPalette($('rests'),rests);render();
+})();
+</script>
+</body>
+</html>
